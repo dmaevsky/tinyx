@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { getIn, produce, tx, select, derived, writable } from '../tx.js';
+import { getIn, setIn, produce, tx, select, derived, writable } from '../tx.js';
+import { enableUndoRedo, undoable, undo, redo } from '../middleware/undo_redo/index.js';
 
 test('getIn', () => {
   assert.equal(getIn({ a: 5 }, 'a'), 5);
@@ -256,7 +257,7 @@ test('removing missing keys changes nothing', () => {
   // Existing keys are still removed
   assert.deepEqual(store.commit(REMOVE, ['obj', 'a']), [{ path: ['obj', 'a'], oldValue: 1 }]);
   assert.deepEqual(store.commit(REMOVE, ['map', 'k']), [{ path: ['map', 'k'], oldValue: 1 }]);
-  assert.deepEqual(store.commit(REMOVE, ['set', 1]), [{ path: ['set', 1], oldValue: undefined }]);
+  assert.deepEqual(store.commit(REMOVE, ['set', 1]), [{ path: ['set', 1], oldValue: true }]);
   assert.equal(store.get('set').size, 0);
   assert.equal(notifications, 4);
 
@@ -278,4 +279,76 @@ test('derived: custom equals is never called with the initial undefined value', 
   store.commit(SET_DOC, { id: 2, title: 'baz' });
 
   assert.deepEqual(updates, ['foo', 'baz']);
+});
+
+test('Sets are treated as Maps of key -> boolean', () => {
+  const tags = new Set(['a']);
+
+  assert.equal(getIn(tags, 'a'), true);
+  assert.equal(getIn(tags, 'b'), false);
+  assert.equal(getIn({ tags }, 'tags', 'a'), true);
+
+  assert.deepEqual([...setIn(tags, 'b', true)], ['a', 'b']);
+  assert.deepEqual([...setIn(tags, 'a', false)], []);
+  assert.equal(setIn(tags, 'a', true), tags);
+  assert.equal(setIn(tags, 'b', false), tags);
+  assert(Object.isFrozen(setIn(tags, 'b', true)));
+  assert(Object.isFrozen(setIn(tags, 'a', false)));
+
+  const store = tx({ tags });
+  function SET(tag, value) { return ({ set }) => set('tags', tag, value) }
+  function TOGGLE(tag) { return ({ update }) => update('tags', tag, has => !has) }
+  const commit = (transaction, ...args) => store.commit(() => transaction(...args));
+
+  assert.deepEqual(commit(SET, 'a', true), []);
+  assert.deepEqual(commit(SET, 'b', false), []);
+  assert.deepEqual(commit(SET, 'b', true), [{ path: ['tags', 'b'], oldValue: false, newValue: true }]);
+  assert.deepEqual([...store.get('tags')], ['a', 'b']);
+
+  assert.deepEqual(commit(TOGGLE, 'a'), [{ path: ['tags', 'a'], oldValue: true, newValue: false }]);
+  assert.deepEqual([...store.get('tags')], ['b']);
+  commit(TOGGLE, 'a');
+  assert.deepEqual([...store.get('tags')], ['b', 'a']);
+});
+
+test('undo/redo with Sets', () => {
+  const store = enableUndoRedo(tx({ tags: new Set(['a', 'b']) }));
+
+  function ADD(tag) { return ({ set }) => set('tags', tag, true) }
+  function REMOVE(tag) { return ({ remove }) => remove('tags', tag) }
+
+  const add = undoable((store, tag) => store.commit(ADD, tag));
+  const removeTag = undoable((store, tag) => store.commit(REMOVE, tag));
+
+  add(store, 'c');
+  removeTag(store, 'a');
+  assert.deepEqual([...store.get('tags')], ['b', 'c']);
+
+  undo(store);
+  assert.deepEqual([...store.get('tags')], ['b', 'c', 'a']);   // order is not restored
+  undo(store);
+  assert.deepEqual([...store.get('tags')], ['b', 'a']);
+  redo(store);
+  redo(store);
+  assert.deepEqual([...store.get('tags')], ['b', 'c']);
+});
+
+test('undo/redo of Set toggles', () => {
+  const store = enableUndoRedo(tx({ tags: new Set(['a']) }));
+
+  function TOGGLE(tag) { return ({ update }) => update('tags', tag, has => !has) }
+  const toggle = undoable((store, tag) => store.commit(TOGGLE, tag));
+
+  toggle(store, 'a');
+  toggle(store, 'b');
+  assert.deepEqual([...store.get('tags')], ['b']);
+
+  undo(store);
+  assert.deepEqual([...store.get('tags')], []);
+  undo(store);
+  assert.deepEqual([...store.get('tags')], ['a']);
+  redo(store);
+  assert.deepEqual([...store.get('tags')], []);
+  redo(store);
+  assert.deepEqual([...store.get('tags')], ['b']);
 });

@@ -16,6 +16,8 @@ export const getIn = (o, ...keyPath) => {
   if (!keyPath.length) return o;
   if (o === null || o === undefined) return undefined;
   let [key, ...path] = keyPath;
+  // A Set is treated as a Map of key -> boolean
+  if (o instanceof Set) return getIn(o.has(key), ...path);
   return getIn(o instanceof Map ? o.get(key) : o[key], ...path);
 }
 
@@ -24,6 +26,8 @@ export const setIn = (o, ...keyPath) => {
   if (!keyPath.length) return deepFreeze(value);
   let [key, ...path] = keyPath;
 
+  // A Set is treated as a Map of key -> boolean: a truthy value adds the key, a falsy one deletes it
+  if (o instanceof Set) return value ? (o.has(key) ? o : deepFreeze(new Set(o).add(key))) : deleteIn(o, key);
   if (o instanceof Map) return deepFreeze(new Map(o).set(key, setIn(o.get(key), ...path, value)));
   return deepFreeze(Object.assign(o instanceof Array ? [] : {}, o, { [key]: setIn(o && o[key], ...path, value) }));
 }

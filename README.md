@@ -70,11 +70,14 @@ A mutation can use 5 elementary operations, each following a `keyPath` from the 
 - `get(...keyPath)`: returns the value at `keyPath`
 - `set(...keyPath, value)`: sets the value at `keyPath`, creating intermediate objects if needed
 - `update(...keyPath, updater)`: replaces the value at `keyPath` with `updater(value)`
-- `remove(...keyPath)`: removes the value at `keyPath`. The last key may also be an element of a Set. Note that removing an array element leaves a hole, just like `delete` does: use `update` with `filter` or `splice` to remove elements and shift the rest of the array.
+- `remove(...keyPath)`: removes the value at `keyPath`. Note that removing an array element leaves a hole, just like `delete` does: use `update` with `filter` or `splice` to remove elements and shift the rest of the array.
 - `apply(...keyPath, mutation)`: applies another mutation to the value at `keyPath`
 
 An empty `keyPath` refers to the whole (sub-)state the mutation operates on, e.g. `set(value)` replaces it.
+
 All operations except `get` return the new temporary state.
+
+Sets are treated like Maps of element → boolean: `get('tags', 'x')` returns `true` if the Set contains `'x'`, `false` otherwise. `set('tags', 'x', true)` adds `'x'` to the Set, `set('tags', 'x', false)` (like `remove('tags', 'x')`) removes it, and `update('tags', 'x', has => !has)` toggles it. Always use booleans: any truthy value adds the element and any falsy one removes it, but e.g. `set('tags', 'x', 0)` on a missing element records a change even though nothing changed.
 
 Every operation replaces the temporary state with a new one, sharing all the unchanged parts with the previous one (like [Immutable.js](https://immutable-js.com/) does, but with native objects, arrays and Maps).
 `set` and `update` are no-ops when the new value is identical (`===`) to the old one.
@@ -144,6 +147,8 @@ redo(store);
 ```
 All the changes committed while an undoable action runs become a single undo step (nested undoable actions are merged into the outermost one). The history is kept in the `history` and `future` keys of the state the action operates on.
 `undoable` returns whatever the action returns. It only works with synchronous actions: changes committed after an `await` are not recorded. If the action throws, the changes it committed before throwing still make an undo step.
+
+**Caveat:** undo and redo restore values, not insertion order. Undoing the removal of a Map entry, a Set element or an object key adds it back *at the end*, so iterating over that Map, Set or object afterwards may give a different order than before the removal.
 
 ## Sub-trees and derived stores
 tinyX exports a couple of helpers, `select` and `derived`, sharing a similar signature `(store, selector) => subStore`.

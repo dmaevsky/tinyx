@@ -15,7 +15,7 @@ export type KeyOf<T> =
   IsLoose<T> extends true ? unknown :
   T extends null | undefined ? never :
   T extends ReadonlyMap<infer K, unknown> ? K :
-  T extends ReadonlySet<unknown> ? never :
+  T extends ReadonlySet<infer K> ? K :
   T extends readonly unknown[] ? number :
   T extends object ? keyof T :
   never;
@@ -25,6 +25,7 @@ export type ChildOf<T, K> =
   IsLoose<T> extends true ? T :
   T extends null | undefined ? undefined :
   T extends ReadonlyMap<unknown, infer V> ? V | undefined :
+  T extends ReadonlySet<unknown> ? boolean :
   T extends readonly unknown[] ? (K extends keyof T ? T[K] : T[number]) :
   K extends keyof T ? T[K] :
   undefined;

@@ -36,6 +36,7 @@ expectType<string>(store.get('todos', 0, 'task'));
 expectType<boolean | undefined>(store.get('todos', 0, 'done'));
 expectType<Doc | undefined>(store.get('documents', 'id'));
 expectType<string | undefined>(store.get('documents', 'id', 'title'));
+expectType<boolean>(store.get('tags', 'a'));
 // @ts-expect-error unknown key
 store.get('todoz');
 // @ts-expect-error wrong key type for an array
@@ -91,6 +92,16 @@ const complexMutation: Mutation<State> = ({ get, set, update, remove, apply }) =
   update('counter', n => n + 1);
   remove('documents', 'doc1');
   remove('todos', 0);
+  remove('tags', 'a');
+  set('tags', 'a', true);
+  // @ts-expect-error Set elements are strings
+  set('tags', 1, true);
+  set('tags', 'a', false);
+  update('tags', 'a', has => !has);
+  // @ts-expect-error the value for a Set element is a boolean
+  set('tags', 'a', 'a');
+  // @ts-expect-error the value for a Set element is a boolean
+  set('tags', 'a', undefined);
   apply('todos', 0, ({ set }) => set('done', true));
   // @ts-expect-error wrong value type
   set('counter', 'one');
