@@ -36,13 +36,17 @@ export const updateIn = (o, ...keyPath) => {
 
 export const deleteIn = (o, key, ...path) => {
   if (!o || typeof o !== 'object') return o;
-  if (!path.length) {
-    if (o instanceof Map) (o = new Map(o)).delete(key);
-    else if (o instanceof Set) (o = new Set(o)).delete(key);
-    else delete (o = (o instanceof Array ? [...o] : {...o}))[key];
-    return deepFreeze(o);
+  if (path.length) return updateIn(o, key, child => deleteIn(child, ...path));
+
+  if (o instanceof Map || o instanceof Set) {
+    if (!o.has(key)) return o;
+    (o = o instanceof Map ? new Map(o) : new Set(o)).delete(key);
   }
-  return setIn(o, key, deleteIn(getIn(o, key), ...path));
+  else {
+    if (!Object.hasOwn(o, key)) return o;
+    delete (o = (o instanceof Array ? [...o] : {...o}))[key];
+  }
+  return deepFreeze(o);
 }
 
 const prepend = (push, prefixPath) => push && (({ path, ...rest }) => push({ path: [...prefixPath, ...path], ...rest }));
@@ -68,8 +72,11 @@ export const produce = (mutation, record) => state => {
       return state = setIn(state, ...path, newValue);
     },
     remove: (...path) => {
+      const newState = deleteIn(state, ...path);
+      if (newState === state) return state;
+
       if (record) record({ path, oldValue: getIn(state, ...path) });
-      return state = deleteIn(state, ...path);
+      return state = newState;
     },
     apply: (...path) => {
       let innerMutation = path.pop();

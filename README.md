@@ -50,7 +50,7 @@ store.commit(ADD_TODO, 'Start using tinyX');
 tinyX builds upon the concept of a store as a simple contract:
 > A store is simply an object with `get` and `subscribe` methods that allow interested parties to read the store value and be notified whenever it changes.
 
-`subscribe(callback)` calls `callback` immediately with the current value, then again on every change, and returns a function that unsubscribes.
+`subscribe(callback)` calls `callback` immediately with the current value, then again on every change, and returns a function that unsubscribes. Call that function only once.
 
 Like in Redux, the store represents the root of your unique state tree. Again, like in Redux, the whole tree is immutably replaced on every change by a reducer.
 tinyX simply provides an expressive and intuitive way to build reducers from elementary operations.
@@ -95,7 +95,7 @@ Transactions may be *committed* to the tinyX store at an arbitrary location, alw
 ```js
 store.commit(ADD_TODO, 'Start using tinyX', ...keyPath);
 ```
-`store.commit` returns an array of individual changes in the format `[{ path, oldValue, newValue }]` (`newValue` is absent for removed values). When a transaction leaves the state as it was (e.g. it sets values identical to the current ones), the array is empty and the subscribers are not notified.
+`store.commit` returns an array of individual changes in the format `[{ path, oldValue, newValue }]` (`newValue` is absent for removed values). When a transaction leaves the state as it was (e.g. it sets values identical to the current ones, or removes keys that don't exist), the array is empty and the subscribers are not notified.
 
 Note how the transactions are described in a concise semantic fashion with zero dependencies.
 

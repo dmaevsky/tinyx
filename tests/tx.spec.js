@@ -227,3 +227,38 @@ test('set and update produce no change if values remain the same', () => {
   assert.equal(store.commit(SET_AND_UPDATE, { a: 6, update_b: b => b + 1 }).length, 1);
   assert.equal(store.commit(SET_AND_UPDATE, { a: 7, update_b: b => b + 1 }).length, 2);
 });
+
+test('removing missing keys changes nothing', () => {
+  const store = tx({ obj: { a: 1 }, list: [1, 2], map: new Map([['k', 1]]), set: new Set([1]) });
+  const state = store.get();
+
+  let notifications = 0;
+  const unsubscribe = store.subscribe(() => notifications++);
+
+  function REMOVE(keyPath) { return ({ remove }) => remove(...keyPath) }
+
+  for (const keyPath of [
+    ['missing'],
+    ['obj', 'b'],
+    ['obj', 'toString'],
+    ['list', 5],
+    ['map', 'missing'],
+    ['set', 2],
+    ['missing', 'deeper', 'path'],
+    ['obj', 'a', 'not an object'],
+  ]) {
+    assert.deepEqual(store.commit(REMOVE, keyPath), [], keyPath.join('.'));
+  }
+
+  assert.equal(store.get(), state);
+  assert.equal(notifications, 1);   // just the initial call on subscribe
+
+  // Existing keys are still removed
+  assert.deepEqual(store.commit(REMOVE, ['obj', 'a']), [{ path: ['obj', 'a'], oldValue: 1 }]);
+  assert.deepEqual(store.commit(REMOVE, ['map', 'k']), [{ path: ['map', 'k'], oldValue: 1 }]);
+  assert.deepEqual(store.commit(REMOVE, ['set', 1]), [{ path: ['set', 1], oldValue: undefined }]);
+  assert.equal(store.get('set').size, 0);
+  assert.equal(notifications, 4);
+
+  unsubscribe();
+});
