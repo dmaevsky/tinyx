@@ -262,3 +262,20 @@ test('removing missing keys changes nothing', () => {
 
   unsubscribe();
 });
+
+test('derived: custom equals is never called with the initial undefined value', () => {
+  const store = tx({ doc: { id: 1, title: 'foo' } });
+  const byId = (a, b) => a.id === b.id;
+
+  assert.deepEqual(derived(store, s => s.doc, byId).get(), { id: 1, title: 'foo' });
+
+  const doc = derived(store, s => s.doc, byId);
+  const updates = [];
+  doc.subscribe(value => updates.push(value.title));
+
+  function SET_DOC(value) { return ({ set }) => set('doc', value) }
+  store.commit(SET_DOC, { id: 1, title: 'bar' });   // same id: no update
+  store.commit(SET_DOC, { id: 2, title: 'baz' });
+
+  assert.deepEqual(updates, ['foo', 'baz']);
+});

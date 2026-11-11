@@ -126,7 +126,8 @@ export const tx = initialState => {
 }
 
 export const derived = ({ subscribe, get }, selector, equals = (a, b) => a === b) => {
-  const derivedStore = writable(undefined, equals);
+  // The value is undefined until first computed: never pass it to the custom equals
+  const derivedStore = writable(undefined, (a, b) => b === undefined ? a === b : equals(a, b));
   const compute = state => derivedStore.set(selector(state));
 
   let subscriberCount = 0;
