@@ -182,7 +182,7 @@ expectType<Tinyx<State>>(noMiddleware);
 // ---- undo / redo ----
 const undoStore = applyMiddleware(tx<State & UndoRedoState>({ ...store.get() }), [enableUndoRedo, logger]);
 const addTodo = undoable((store: Tinyx<State>, task: string) => store.commit(ADD_TODO, task));
-addTodo(undoStore, 'Run 10 miles in the morning!');
+expectType<Change[]>(addTodo(undoStore, 'Run 10 miles in the morning!'));
 // @ts-expect-error wrong argument type
 addTodo(undoStore, 10);
 expectType<Change[]>(undo(undoStore));

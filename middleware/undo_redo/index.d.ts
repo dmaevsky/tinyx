@@ -20,9 +20,9 @@ export function enableUndoRedo<Store extends AnyStore>(store: Store): Store;
  * Makes a (synchronous) action undoable: all changes it commits become a single undo step.
  * Nested undoable actions are merged into the outermost one.
  */
-export function undoable<Store extends AnyStore, Args extends unknown[]>(
-  action: (store: Store, ...args: Args) => unknown
-): (store: Store, ...args: Args) => void;
+export function undoable<Store extends AnyStore, Args extends unknown[], Result>(
+  action: (store: Store, ...args: Args) => Result
+): (store: Store, ...args: Args) => Result;
 
 export function undo(store: AnyStore): Change[];
 export function redo(store: AnyStore): Change[];

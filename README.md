@@ -143,7 +143,7 @@ undo(store);
 redo(store);
 ```
 All the changes committed while an undoable action runs become a single undo step (nested undoable actions are merged into the outermost one). The history is kept in the `history` and `future` keys of the state the action operates on.
-`undoable` only works with synchronous actions: changes committed after an `await` are not recorded.
+`undoable` returns whatever the action returns. It only works with synchronous actions: changes committed after an `await` are not recorded. If the action throws, the changes it committed before throwing still make an undo step.
 
 ## Sub-trees and derived stores
 tinyX exports a couple of helpers, `select` and `derived`, sharing a similar signature `(store, selector) => subStore`.

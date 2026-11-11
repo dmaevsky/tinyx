@@ -43,9 +43,15 @@ export const enableUndoRedo = ({ commit, ...rest }) => {
 };
 
 export const undoable = (action) => (store, ...args) => {
-  store.commit(UNDOABLE_ACTION_START)
-  action(store, ...args);
-  store.commit(UNDOABLE_ACTION_END);
+  store.commit(UNDOABLE_ACTION_START);
+  try {
+    return action(store, ...args);
+  }
+  finally {
+    // Always close the undo step, even if the action throws:
+    // changes it committed before throwing stay in the state, so they must be undoable too
+    store.commit(UNDOABLE_ACTION_END);
+  }
 };
 
 export const undo = store => store.commit(UNDO);
