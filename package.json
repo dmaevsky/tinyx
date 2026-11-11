@@ -1,18 +1,36 @@
 {
-  "type": "module",
-  "scripts": {
-    "test": "find tests -type f -name '*.spec.js' -exec echo \\# utap-src:{} \\; -exec node {} \\; | utap"
-  },
-  "devDependencies": {
-    "utap": "^0.1.2"
-  },
   "name": "tinyx",
   "description": "Tiny state manager",
   "version": "2.2.0",
+  "type": "module",
   "main": "tx.js",
   "module": "tx.js",
   "types": "tx.d.ts",
-  "dependencies": {},
+  "exports": {
+    ".": "./tx.js",
+    "./middleware": "./middleware/index.js",
+    "./middleware/logger": "./middleware/logger.js",
+    "./middleware/writable_traits": "./middleware/writable_traits.js",
+    "./middleware/undo_redo": "./middleware/undo_redo/index.js",
+    "./plugins/vue": "./plugins/vue.js",
+    "./*.js": "./*.js",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "test": "node --test 'tests/**/*.spec.js'",
+    "test:types": "npx --yes --package typescript@7 tsc -p tests/types"
+  },
+  "peerDependencies": {
+    "vue": ">=2.7"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "engines": {
+    "node": ">=22"
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/dmaevsky/tinyx.git"
